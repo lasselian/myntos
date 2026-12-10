@@ -34,6 +34,11 @@ dist/
 # Root-anchored: LOCAL_STORAGE_PATH is <repo>/data/bilag. An unanchored `data/`
 # would also swallow source directories such as frontend/src/data/.
 /data/
+# The same directory when LOCAL_STORAGE_PATH is the relative `./data/bilag`
+# from .env.example and the backend is started from backend/: the path then
+# resolves under backend/, where `/data/` does not reach. Four generated test
+# invoices were committed that way.
+/backend/data/
 *.sqlite3
 
 # --- Local deploy helpers (personal shortcuts, not project infra) ---
