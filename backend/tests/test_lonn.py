@@ -229,6 +229,28 @@ def test_2026_skattetrekk_tables_frikort_kildeskatt_halv_skatt_and_fallback() ->
     assert missing.amount == Decimal("20000.00")
 
 
+def test_grunnbelop_changes_on_1_may_not_1_january() -> None:
+    # G is set on 1 May (folketrygdloven § 1-4): January to April still has the
+    # G of the May before. An absence starting in March 2026 is measured against
+    # 6 x 130 160, not 6 x 136 549.
+    assert feriepenger.grunnbelop_on(date(2026, 4, 30)) == Decimal("130160.00")
+    assert feriepenger.grunnbelop_on(date(2026, 5, 1)) == Decimal("136549.00")
+    assert feriepenger.grunnbelop_on(date(2025, 3, 10)) == Decimal("124028.00")
+    assert feriepenger.six_g_cap_on(date(2026, 3, 10)) == Decimal("780960.00")
+    assert feriepenger.six_g_cap_on(date(2026, 12, 31)) == Decimal("819294.00")
+
+    # After the newest entry, the newest G: right until the next 1 May.
+    assert feriepenger.grunnbelop_on(date(2027, 2, 1)) == Decimal("136549.00")
+
+    # Before the oldest entry there is no figure, and the oldest is too high.
+    with pytest.raises(InvalidPayrollDataError):
+        feriepenger.grunnbelop_on(date(2024, 4, 30))
+
+    # The feriepenger ceiling is a calendar year's and keeps the G set that year.
+    assert feriepenger.grunnbelop(2025) == Decimal("130160.00")
+    assert feriepenger.grunnbelop(2026) == Decimal("136549.00")
+
+
 def test_feriepenger_rates_and_2026_6g_cap_for_age_60_plus() -> None:
     assert feriepenger.grunnbelop(2026) == Decimal("136549.00")
     assert feriepenger.six_g_cap(2026) == Decimal("819294.00")

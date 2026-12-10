@@ -173,6 +173,37 @@ def test_sick_leave_followup_milestones_and_statuses() -> None:
     assert by_code["maksdato_sykepenger_uke_52"].due_date == date(2026, 12, 31)
 
 
+def test_inntektsmelding_6g_cap_uses_grunnbelop_on_first_absence_day() -> None:
+    def cap(first_absence_day: date) -> Decimal:
+        return InntektsmeldingRenderData(
+            draft_id=1,
+            company_name="Nordlys Verksted AS",
+            company_orgnr="910000012",
+            underenhet_orgnr="910000020",
+            company_address="Storgata 1, 0155 Oslo",
+            employee_name="Kari Nordmann",
+            employee_number="104",
+            arbeidsforhold_id="AF-104",
+            fte_percent=Decimal("100.00"),
+            ytelse="sykepenger",
+            status="klar",
+            first_absence_day=first_absence_day,
+            employer_period_start=first_absence_day,
+            employer_period_end=first_absence_day,
+            calculated_monthly_income=Decimal("90000.00"),
+            overridden_monthly_income=None,
+            income_basis_note="",
+            employer_requests_refund=True,
+            refund_amount_monthly=Decimal("90000.00"),
+            naturalytelser_dropped_monthly=Decimal("0.00"),
+        ).monthly_6g_cap
+
+    # Folketrygdloven § 8-10: 6G at sykmeldingstidspunktet. G changes on 1 May,
+    # so April 2026 is still 6 x 130 160 / 12 and May is 6 x 136 549 / 12.
+    assert cap(date(2026, 4, 1)) == Decimal("65080.00")
+    assert cap(date(2026, 5, 1)) == Decimal("68274.50")
+
+
 def test_inntektsmelding_xml_and_pdf_render_zero_fnr_in_pdf() -> None:
     data = InntektsmeldingRenderData(
         draft_id=7,

@@ -62,7 +62,7 @@ from myntos.domain.ledger.models import Company
 from myntos.domain.ledger.posting import ZERO, quantize_money
 from myntos.domain.lonn import nav_refund, pii
 from myntos.domain.lonn.errors import EmployeeNotFoundError
-from myntos.domain.lonn.feriepenger import six_g_cap, turns_60_in_or_before
+from myntos.domain.lonn.feriepenger import six_g_cap_on, turns_60_in_or_before
 from myntos.domain.lonn.models import (
     Employee,
     Employment,
@@ -1439,7 +1439,11 @@ async def create_nav_refund_from_absence(
         resolved_refund = quantize_money(refund_amount)
     else:
         income_res = await compute_three_month_income(db, company, emp, record.start_date)
-        monthly_cap = quantize_money(six_g_cap(period_from.year) / Decimal("12"))
+        # G as it stood on the first day of the absence (sykmeldingstidspunktet,
+        # folketrygdloven § 8-10), not the G of the year NAV's period starts in:
+        # G changes on 1 May, and the employer period can carry a sykemelding
+        # from December into a new year.
+        monthly_cap = quantize_money(six_g_cap_on(record.start_date) / Decimal("12"))
         capped_monthly = min(income_res.monthly_income, monthly_cap)
         nav_workdays = count_norwegian_workdays(
             period_from, period_to, degree_percent=record.degree_percent

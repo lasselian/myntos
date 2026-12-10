@@ -41,7 +41,7 @@ from myntos.domain.fravaer import service
 from myntos.domain.fravaer.models import AbsenceRecord, InntektsmeldingDraft
 from myntos.domain.identity.access import Permission, has_permission, require_permission
 from myntos.domain.ledger.posting import ZERO, quantize_money
-from myntos.domain.lonn.feriepenger import six_g_cap
+from myntos.domain.lonn.feriepenger import six_g_cap_on
 
 router = APIRouter(tags=["fravaer"])
 
@@ -328,7 +328,7 @@ def _draft_response(row: InntektsmeldingDraft) -> InntektsmeldingDraftResponse:
         if row.overridden_monthly_income is not None
         else row.calculated_monthly_income
     )
-    cap_monthly = quantize_money(six_g_cap(row.first_absence_day.year) / Decimal("12"))
+    cap_monthly = quantize_money(six_g_cap_on(row.first_absence_day) / Decimal("12"))
     return InntektsmeldingDraftResponse(
         company_id=row.company_id,
         id=row.id,

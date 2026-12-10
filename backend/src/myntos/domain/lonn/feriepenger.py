@@ -34,21 +34,59 @@ VALID_FERIEPENGER_RATES: tuple[Decimal, ...] = (
     RATE_FIVE_WEEKS_60_PLUS,
 )
 
-# Folketrygdens grunnbeløp (1G), year-versioned.
-GRUNNBELOP_BY_YEAR: dict[int, Decimal] = {
-    2025: Decimal("130160.00"),
-    2026: Decimal("136549.00"),
-}
+# Folketrygdens grunnbeløp (1G) by the date it took effect. G is set on 1 May
+# each year (folketrygdloven § 1-4), not on 1 January, so a calendar year has
+# two: last year's until 30 April and its own from 1 May. Keying the table by
+# year alone gave an absence starting in March the G of the coming May.
+GRUNNBELOP_FROM: tuple[tuple[date, Decimal], ...] = (
+    (date(2024, 5, 1), Decimal("124028.00")),
+    (date(2025, 5, 1), Decimal("130160.00")),
+    (date(2026, 5, 1), Decimal("136549.00")),
+)
+
+
+def grunnbelop_on(day: date) -> Decimal:
+    """Return 1G (folketrygdens grunnbeløp) as it stood on ``day``.
+
+    This is the lookup for anything the law ties to a point in time, such as
+    the 6G ceiling on sykepengegrunnlaget at sykmeldingstidspunktet
+    (folketrygdloven § 8-10). A day after the newest entry gets the newest G,
+    which is right until the next 1 May and is the last known figure after it.
+    A day before the oldest entry is refused: there is no figure to give it,
+    and the oldest one would be too high.
+    """
+    if day < GRUNNBELOP_FROM[0][0]:
+        raise InvalidPayrollDataError(
+            f"grunnbeløpet for {day.isoformat()} er ikke lagt inn "
+            f"(eldste sats gjelder fra {GRUNNBELOP_FROM[0][0].isoformat()})"
+        )
+    chosen = GRUNNBELOP_FROM[0][1]
+    for effective_from, amount in GRUNNBELOP_FROM:
+        if day >= effective_from:
+            chosen = amount
+    return chosen
 
 
 def grunnbelop(year: int = 2026) -> Decimal:
-    """Return 1G (folketrygdens grunnbeløp) for ``year``."""
-    return GRUNNBELOP_BY_YEAR.get(year) or GRUNNBELOP_BY_YEAR[max(GRUNNBELOP_BY_YEAR)]
+    """Return the 1G set in ``year``, the one in force at the end of it.
+
+    The feriepenger ceiling is a calendar year's (ferieloven § 10 (3)) and uses
+    this. For a date, use :func:`grunnbelop_on`.
+    """
+    for effective_from, amount in GRUNNBELOP_FROM:
+        if effective_from.year == year:
+            return amount
+    return GRUNNBELOP_FROM[-1][1]
 
 
 def six_g_cap(year: int = 2026) -> Decimal:
     """Return the 6G annual cap on the +2.3 % age-60+ feriepenger supplement."""
     return grunnbelop(year) * Decimal("6")
+
+
+def six_g_cap_on(day: date) -> Decimal:
+    """Return 6G as it stood on ``day`` (see :func:`grunnbelop_on`)."""
+    return grunnbelop_on(day) * Decimal("6")
 
 
 def validate_feriepenger_rate(rate: Decimal) -> Decimal:
