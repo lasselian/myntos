@@ -86,6 +86,43 @@ def test_2026_ekom_and_firmabil_statutory_calculations() -> None:
     ) == Decimal("116230.00")
 
 
+def test_firmabil_basis_drops_to_75_percent_when_the_car_passes_three_years() -> None:
+    # 400 000 kr car first registered 2024, benefit from 2026. Stored value is the
+    # statutory figure for 2026: (362 300 * 0.30 + 37 700 * 0.20) / 12 = 9 685.83.
+    stored = benefits.compute_firmabil_monthly_value(
+        Decimal("400000.00"), car_first_reg_year=2024, year=2026
+    )
+    assert stored == Decimal("9685.83")
+
+    def value_in(year: int, *, stored_value: Decimal = stored) -> Decimal:
+        return benefits.firmabil_monthly_value_for_year(
+            stored_monthly_value=stored_value,
+            car_list_price=Decimal("400000.00"),
+            car_first_reg_year=2024,
+            start_year=2026,
+            year=year,
+        )
+
+    # 2027: 2027 - 2024 = 3, not older than three years on 1 January.
+    assert value_in(2026) == Decimal("9685.83")
+    assert value_in(2027) == Decimal("9685.83")
+    # 2028: older than three years (FSFIN § 5-13-5). 75 % of 400 000 = 300 000,
+    # 30 % of that = 90 000 a year = 7 500.00 a month.
+    assert value_in(2028) == Decimal("7500.00")
+
+    # A value somebody typed is not the statutory figure and is left alone.
+    assert value_in(2028, stored_value=Decimal("6000.00")) == Decimal("6000.00")
+
+    # Without the registration year the rule cannot be applied.
+    assert benefits.firmabil_monthly_value_for_year(
+        stored_monthly_value=stored,
+        car_list_price=Decimal("400000.00"),
+        car_first_reg_year=None,
+        start_year=2026,
+        year=2030,
+    ) == Decimal("9685.83")
+
+
 def test_deduction_amount_fixed_percent_and_debt_cap() -> None:
     # Fixed monthly amount capped at remaining debt balance.
     assert benefits.compute_deduction_amount(

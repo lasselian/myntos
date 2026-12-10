@@ -115,6 +115,10 @@ Send a one-sentence `Myntos-Note` header on every write.
      `366.00 kr/mo` (`4 392 kr/yr`) cap, or for `firmabil` with `car_list_price`
      (and optional `car_first_reg_year`) to apply the 2026 30 % up to
      `362 300 kr` + 20 % above rule (75 % basis when older than 3 years on Jan 1).
+     The stored figure is the start year's; each payroll run recomputes a
+     statutory `firmabil` value for the run's year, so the 75 % basis applies
+     from the year the car is older than 3 years on Jan 1. A value you sent
+     as `monthly_taxable_value` is used unchanged.
    - `PATCH /api/v1/companies/{company_id}/lonn/naturalytelser/{benefit_id}`:
      update value, car details (`recalculate_value: true`), active flag, or dates.
    - `DELETE /api/v1/companies/{company_id}/lonn/naturalytelser/{benefit_id}`:

@@ -49,6 +49,9 @@ self-service access on «Min lønn».
      (kr)» and «Førstegangsregistrert (år)» to calculate the 2026 monthly
      taxable benefit automatically (30 % up to `362 300 kr` + 20 % above,
      reduced to 75 % basis when older than 3 years on January 1).
+     A payroll run works the figure out again for its own year, so a car
+     that passes three years later drops to the 75 % basis by itself; a
+     value typed into «Skattepliktig verdi per måned (kr)» is never changed.
    - For `Skattepliktig forsikring`, `Fri bolig / losji`, or `Annen
      naturalytelse`, enter «Skattepliktig verdi per måned (kr)».
 3. Fill in «Beskrivelse», «Startdato», and optional «Sluttdato (valgfritt)»,

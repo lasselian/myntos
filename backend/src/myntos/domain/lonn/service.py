@@ -2332,6 +2332,24 @@ def _build_voucher_plan(
     return voucher
 
 
+def _benefit_value_for_run(benefit: EmployeeBenefit, year: int) -> Decimal:
+    """What ``benefit`` is worth per month in a payroll run in ``year``.
+
+    The stored value, except for a company car on the statutory rule, whose
+    basis falls to 75 % once the car is older than three years on 1 January
+    (:func:`myntos.domain.lonn.benefits.firmabil_monthly_value_for_year`).
+    """
+    if benefit.benefit_kind != "firmabil":
+        return benefit.monthly_taxable_value
+    return benefits.firmabil_monthly_value_for_year(
+        stored_monthly_value=benefit.monthly_taxable_value,
+        car_list_price=benefit.car_list_price,
+        car_first_reg_year=benefit.car_first_reg_year,
+        start_year=benefit.start_date.year,
+        year=year,
+    )
+
+
 async def _compute_payroll_preview(
     db: AsyncSession,
     *,
@@ -2575,10 +2593,10 @@ async def _compute_payroll_preview(
                 benefit_kind=ben.benefit_kind,
                 description=ben.description,
                 gl_account=benefits.benefit_gl_account(ben.benefit_kind),
-                taxable_value=ben.monthly_taxable_value,
+                taxable_value=value,
             )
             for ben in emp_benefits_raw
-            if ben.monthly_taxable_value > ZERO
+            if (value := _benefit_value_for_run(ben, year)) > ZERO
         ]
         taxable_benefits = sum((bl.taxable_value for bl in computed_benefits), ZERO)
 

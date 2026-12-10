@@ -115,6 +115,42 @@ def compute_firmabil_monthly_value(
     return quantize_money(annual / MONTHS_PER_YEAR)
 
 
+def firmabil_monthly_value_for_year(
+    *,
+    stored_monthly_value: Decimal,
+    car_list_price: Decimal | None,
+    car_first_reg_year: int | None,
+    start_year: int,
+    year: int,
+) -> Decimal:
+    """The monthly company-car benefit a payroll run in ``year`` should use.
+
+    The benefit row stores one monthly value, worked out for the year the
+    benefit started. That value is right only until the car passes three years
+    on 1 January (FSFIN § 5-13-5), when the basis drops to 75 % of list price:
+    a car first registered in 2024 and given to an employee in 2026 is taxed on
+    the full price in 2026 and 2027 and on 75 % from 2028. Reading the stored
+    value in 2028 taxes the employee, and charges arbeidsgiveravgift, on a
+    quarter too much.
+
+    So the value is worked out again for the run's own year, but only when the
+    stored one is the statutory figure for the start year. A value somebody
+    typed (a car under another rule, or a figure agreed with Skatteetaten) is
+    not the program's to change and is returned as it is, as is a row without
+    the list price and registration year the rule needs.
+    """
+    if car_list_price is None or car_first_reg_year is None:
+        return stored_monthly_value
+    statutory_at_start = compute_firmabil_monthly_value(
+        car_list_price, car_first_reg_year=car_first_reg_year, year=start_year
+    )
+    if stored_monthly_value != statutory_at_start:
+        return stored_monthly_value
+    return compute_firmabil_monthly_value(
+        car_list_price, car_first_reg_year=car_first_reg_year, year=year
+    )
+
+
 def resolve_benefit_monthly_value(
     *,
     benefit_kind: str,
